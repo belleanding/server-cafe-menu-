@@ -150,5 +150,39 @@ function spy(){let cur=MENU[0][0];document.querySelectorAll("section:not([hidden
 addEventListener("scroll",spy,{passive:true});
 draw();spy();
 </script>
+<!-- كود المخزون -->
+<style>
+[data-s].sold-out{position:relative;pointer-events:none}
+[data-s].sold-out>*:not(.sold-badge){filter:grayscale(1);opacity:.45}
+.sold-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#444;color:#fff;padding:4px 18px;border-radius:20px;font-weight:700;text-align:center;line-height:1.3;white-space:nowrap;z-index:2}
+</style>
+<script>
+(function(){
+  var SHEET="https://docs.google.com/spreadsheets/d/1-pSwr0Pg2baX8QOTJIHZMZ8CbQbxIliHIpcTOIyj6Js/gviz/tq?tqx=out:csv&headers=1";
+  var key=function(s){return norm(s||"").replace(/\s+/g," ")};
+  function load(){
+    fetch(SHEET+"&t="+Date.now()).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+      var sold=new Set();
+      t.split(/\r?\n/).slice(1).forEach(function(line){
+        var c=line.split(",").map(function(x){return x.replace(/^"|"$/g,"")});
+        var v=key(c[1]); if(v&&v!==key("متوفر")) sold.add(key(c[0]));
+      });
+      Object.keys(cart).forEach(function(n){if(sold.has(key(n))) delete cart[n]});
+      draw();
+      document.querySelectorAll("[data-s]").forEach(function(el){
+        var off=sold.has(key(el.dataset.s)), badge=el.querySelector(".sold-badge");
+        el.classList.toggle("sold-out",off);
+        el.querySelectorAll("button").forEach(function(b){b.disabled=off});
+        if(off&&!badge){badge=document.createElement("span");badge.className="sold-badge";badge.innerHTML="غير متوفر<br><small dir=\"ltr\">Sold out</small>";el.appendChild(badge)}
+        if(!off&&badge) badge.remove();
+      });
+    }).catch(function(){});
+  }
+  load(); setInterval(load,60000);
+})();
+</script>
+<style>.soft-note{display:block;margin-top:6px;font-size:12px;color:#77545a}</style>
+<script>(function(){var i=document.querySelector('[data-s="تغليف كيك وشمعه"] .info');if(!i)return;var n=document.createElement("small");n.className="soft-note";n.textContent="🤍 بدون كيكة، اطلبي الكيك لحاله";i.appendChild(n)})();</script>
+<script>(function(){var a=document.getElementById("send");a.textContent="نسخة تجريبية - الإرسال موقف";a.addEventListener("click",function(e){e.preventDefault();e.stopImmediatePropagation()},true)})();</script>
 </body>
 </html>
